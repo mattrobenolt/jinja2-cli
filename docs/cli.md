@@ -15,6 +15,9 @@ options:
   -s, --section SECTION
                         Use only this section from the configuration
   --strict              Disallow undefined variables to be used within the template
+  --undefined UNDEFINED
+                        Undefined class to use for missing variables. Choices:
+                        ChainableUndefined, DebugUndefined, StrictUndefined, Undefined
   --check               Parse the template for syntax errors without rendering it
   -o, --outfile FILE    File to use for output. Default is stdout.
   --trim-blocks         Trim first newline after a block
@@ -50,6 +53,8 @@ options:
   to include/import from those directories. Can be specified multiple times.
 - Use `-S/--stream` to read the template from stdin. In this mode, no template
   file is expected; use `-D` to pass variables.
+- Use `--undefined` to choose the Jinja2 Undefined class. It cannot combine
+  with `--strict`; use `--undefined=StrictUndefined` instead.
 - Use `-v/--verbose` to print a full stack trace on errors.
 
 ## Template globals
