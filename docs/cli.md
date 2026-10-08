@@ -59,7 +59,13 @@ Access environment variables:
 ```
 
 Returns `None` if the variable is not set. With `--strict`, raises an error
-for missing variables.
+for missing variables. Some guides show `env(key)`. Use `environ(key)` with
+this CLI.
+
+The `env` format reads `KEY=value` lines. See
+[Environment variables](examples.md#environment-variables) for an example.
+To build a JSON data file from environment variables, see
+[Combining jinja2-cli with jq and environment variables](https://www.zufallsheld.de/2025/06/30/templating-jinja-cli).
 
 ### `get_context()`
 Access the root data context. Useful for iterating over all input data:
