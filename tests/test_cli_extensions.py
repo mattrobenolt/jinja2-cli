@@ -93,3 +93,21 @@ def test_data_and_outfile_are_utf8_regardless_of_locale(tmp_path):
     )
 
     assert outfile.read_text(encoding="utf8") == "caf\u00e9 \u2713"
+
+
+def test_check_reads_utf8_template_regardless_of_locale(tmp_path):
+    template = tmp_path / "template.j2"
+    template.write_text("{{ name }} \u2713", encoding="utf8")
+
+    env = _pythonpath_env()
+    env.update(LC_ALL="C", PYTHONUTF8="0", PYTHONCOERCECLOCALE="0")
+    result = subprocess.run(
+        [sys.executable, "-m", "jinja2cli", "--check", str(template)],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
