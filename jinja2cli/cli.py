@@ -521,7 +521,7 @@ def cli(opts: argparse.Namespace, args: Sequence[str]) -> int:
                 else:
                     raise InvalidDataFormat(ext)
 
-            with open(path) as fp:
+            with open(path, encoding="utf-8") as fp:
                 data_content = fp.read()
 
         if data_content:
@@ -589,7 +589,7 @@ def cli(opts: argparse.Namespace, args: Sequence[str]) -> int:
         sys.stdout.write(rendered)
         sys.stdout.flush()
     else:
-        with open(opts.outfile, "w") as out:
+        with open(opts.outfile, "w", encoding="utf-8") as out:
             out.write(rendered)
     return 0
 

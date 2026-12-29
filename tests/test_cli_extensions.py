@@ -74,3 +74,22 @@ def test_python_dash_m_jinja2cli(tmp_path):
     )
 
     assert result.stdout == "matt"
+
+
+def test_data_and_outfile_are_utf8_regardless_of_locale(tmp_path):
+    template = tmp_path / "template.j2"
+    template.write_text("{{ name }} \u2713", encoding="utf8")
+    data = tmp_path / "data.json"
+    data.write_text('{"name": "caf\u00e9"}', encoding="utf8")
+    outfile = tmp_path / "out.txt"
+
+    env = _pythonpath_env()
+    env.update(LC_ALL="C", PYTHONUTF8="0", PYTHONCOERCECLOCALE="0")
+    subprocess.run(
+        [sys.executable, "-m", "jinja2cli", str(template), str(data), "-o", str(outfile)],
+        cwd=tmp_path,
+        env=env,
+        check=True,
+    )
+
+    assert outfile.read_text(encoding="utf8") == "caf\u00e9 \u2713"
