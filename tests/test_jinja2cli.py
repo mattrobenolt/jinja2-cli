@@ -46,6 +46,33 @@ def test_main_prints_template_syntax_error_location(tmp_path, monkeypatch, capsy
     )
 
 
+def test_check_valid_template_without_data(tmp_path, monkeypatch, capsys):
+    template = tmp_path / "valid.j2"
+    template.write_text("{{ name }}")
+
+    monkeypatch.setattr(sys, "argv", ["jinja2", "--check", str(template)])
+
+    with pytest.raises(SystemExit) as exc_info:
+        cli.main()
+
+    assert exc_info.value.code == 0
+    assert capsys.readouterr() == ("", "")
+
+
+def test_check_reports_syntax_error(tmp_path, monkeypatch, capsys):
+    template = tmp_path / "broken.j2"
+    template.write_text("{% if x %}")
+
+    monkeypatch.setattr(sys, "argv", ["jinja2", "--check", str(template)])
+    monkeypatch.setattr(cli, "can_colorize", lambda file: False)
+
+    with pytest.raises(SystemExit) as exc_info:
+        cli.main()
+
+    assert exc_info.value.code == 1
+    assert "TemplateSyntaxError" in capsys.readouterr().err
+
+
 @pytest.mark.parametrize(
     ("name", "message"),
     [
