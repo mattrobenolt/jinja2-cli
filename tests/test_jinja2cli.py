@@ -46,6 +46,78 @@ def test_main_prints_template_syntax_error_location(tmp_path, monkeypatch, capsy
     )
 
 
+@pytest.mark.parametrize(
+    ("name", "message"),
+    [
+        ("data.unknown", "InvalidDataFormat: unknown\n"),
+        ("datafile", "InvalidDataFormat: no input format for 'datafile'; use --format\n"),
+    ],
+)
+def test_auto_rejects_unrecognized_input_format(tmp_path, monkeypatch, capsys, name, message):
+    template = tmp_path / "template.j2"
+    template.write_text("{{ title }}")
+    data = tmp_path / name
+    data.write_text('{"title": "hello"}')
+    monkeypatch.setattr(sys, "argv", ["jinja2", str(template), str(data)])
+    monkeypatch.setattr(cli, "can_colorize", lambda file: False)
+
+    with pytest.raises(SystemExit) as exc_info:
+        cli.main()
+
+    assert exc_info.value.code == 1
+    assert capsys.readouterr() == ("", message)
+
+
+@pytest.mark.parametrize(
+    ("name", "options"),
+    [
+        ("data.json", []),
+        ("data.JSON", []),
+        ("datafile", ["--format", "json"]),
+    ],
+)
+def test_render_recognized_input_format(tmp_path, monkeypatch, capsys, name, options):
+    template = tmp_path / "template.j2"
+    template.write_text("{{ title }}")
+    data = tmp_path / name
+    data.write_text('{"title": "hello"}')
+    monkeypatch.setattr(sys, "argv", ["jinja2", *options, str(template), str(data)])
+
+    with pytest.raises(SystemExit) as exc_info:
+        cli.main()
+
+    assert exc_info.value.code == 0
+    assert capsys.readouterr() == ("hello", "")
+
+
+def test_stream_rejects_unrecognized_format_without_data(monkeypatch, capsys):
+    from io import StringIO
+
+    monkeypatch.setattr(sys, "argv", ["jinja2", "--stream", "--format", "unknown"])
+    monkeypatch.setattr(sys, "stdin", StringIO("a literal template"))
+    monkeypatch.setattr(cli, "can_colorize", lambda file: False)
+
+    with pytest.raises(SystemExit) as exc_info:
+        cli.main()
+
+    assert exc_info.value.code == 1
+    assert capsys.readouterr() == ("", "InvalidDataFormat: unknown\n")
+
+
+def test_has_format_is_false_for_unregistered_format():
+    assert not cli.has_format("not-a-format")
+
+
+def test_get_format_does_not_mask_a_key_error_in_a_loader(monkeypatch):
+    def broken_loader():
+        raise KeyError("loader bug")
+
+    monkeypatch.setitem(cli.formats, "broken", broken_loader)
+
+    with pytest.raises(KeyError, match="loader bug"):
+        cli.get_format("broken")
+
+
 class TestDiscoverFilters:
     """Test the discover_filters function"""
 

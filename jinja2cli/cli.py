@@ -72,8 +72,11 @@ ExtensionSpec = Union[str, ModuleType, Type[Any]]
 
 
 def get_format(fmt: str) -> FormatLoadResult:
+    loader = formats.get(fmt)
+    if loader is None:
+        raise InvalidDataFormat(fmt)
     try:
-        return formats[fmt]()
+        return loader()
     except ModuleNotFoundError:
         raise InvalidDataFormat(fmt)
 
@@ -528,11 +531,13 @@ def cli(opts: argparse.Namespace, args: Sequence[str]) -> int:
         else:
             path = os.path.join(os.getcwd(), os.path.expanduser(data_file))
             if format == "auto":
-                ext = os.path.splitext(path)[1][1:]
-                if has_format(ext):
-                    format = ext
-                else:
-                    raise InvalidDataFormat(ext)
+                format = os.path.splitext(path)[1][1:].lower()
+                if not format:
+                    raise InvalidDataFormat(
+                        f"no input format for {os.path.basename(path)!r}; use --format"
+                    )
+                if format not in formats:
+                    raise InvalidDataFormat(format)
 
             with open(path, encoding="utf-8") as fp:
                 data_content = fp.read()
@@ -818,8 +823,8 @@ def run() -> int:
         if len(args) == 1:
             args.append("")
 
-        if opts.format not in formats and opts.format != "auto":
-            raise InvalidDataFormat(opts.format)
+    if opts.format not in formats and opts.format != "auto":
+        raise InvalidDataFormat(opts.format)
 
     return cli(opts, args)
 
