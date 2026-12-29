@@ -3,6 +3,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -111,3 +113,58 @@ def test_check_reads_utf8_template_regardless_of_locale(tmp_path):
     )
 
     assert result.returncode == 0, result.stderr
+
+
+def test_omitted_data_reads_stdin_pipe(tmp_path):
+    template = tmp_path / "template.j2"
+    template.write_text("{{ name }}")
+
+    result = subprocess.run(
+        [sys.executable, "-m", "jinja2cli", str(template)],
+        cwd=tmp_path,
+        env=_pythonpath_env(),
+        input='{"name": "matt"}',
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == "matt"
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="select is unavailable for pipes")
+def test_omitted_data_does_not_hang_on_open_stdin_pipe(tmp_path):
+    template = tmp_path / "template.j2"
+    template.write_text("rendered")
+
+    proc = subprocess.Popen(
+        [sys.executable, "-m", "jinja2cli", str(template)],
+        cwd=tmp_path,
+        env=_pythonpath_env(),
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    stdin = proc.stdin
+    stdout_pipe = proc.stdout
+    stderr_pipe = proc.stderr
+    assert stdin is not None
+    assert stdout_pipe is not None
+    assert stderr_pipe is not None
+
+    try:
+        proc.wait(timeout=5)
+        stdout = stdout_pipe.read()
+        stderr = stderr_pipe.read()
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait()
+        stdin.close()
+        stdout_pipe.close()
+        stderr_pipe.close()
+
+    assert proc.returncode == 0, stderr
+    assert stdout == "rendered"

@@ -509,6 +509,23 @@ def resolve_extension(extension: ExtensionSpec, base_dir: str) -> ExtensionSpec:
     return module
 
 
+def stdin_has_data() -> bool:
+    if sys.stdin.isatty():
+        return False
+    if os.name == "nt":
+        return True
+    try:
+        fd = sys.stdin.fileno()
+    except (AttributeError, OSError):
+        return True
+    import select
+
+    try:
+        return bool(select.select([fd], [], [], 0)[0])
+    except (OSError, ValueError):
+        return False
+
+
 def cli(opts: argparse.Namespace, args: Sequence[str]) -> int:
     template_string: str | None = None
     template_path: str | None = None
@@ -553,7 +570,7 @@ def cli(opts: argparse.Namespace, args: Sequence[str]) -> int:
         data_content = ""
 
         if data_file in ("-", ""):
-            if data_file == "-" or (data_file == "" and not sys.stdin.isatty()):
+            if data_file == "-" or (data_file == "" and stdin_has_data()):
                 data_content = sys.stdin.read()
             if format == "auto":
                 # default to yaml first if available since yaml
