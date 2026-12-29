@@ -39,6 +39,7 @@ options:
   --newline-sequence NEWLINE_SEQUENCE
                         Newline sequence (e.g., "\n" or "\r\n")
   -S, --stream          Read template from stdin (no template file argument)
+  -v, --verbose         Print a full stack trace on error
 ```
 
 ## Notes
@@ -49,6 +50,7 @@ options:
   to include/import from those directories. Can be specified multiple times.
 - Use `-S/--stream` to read the template from stdin. In this mode, no template
   file is expected; use `-D` to pass variables.
+- Use `-v/--verbose` to print a full stack trace on errors.
 
 ## Template globals
 

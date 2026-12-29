@@ -46,6 +46,40 @@ def test_main_prints_template_syntax_error_location(tmp_path, monkeypatch, capsy
     )
 
 
+def test_verbose_prints_traceback_on_error(tmp_path, monkeypatch, capsys):
+    template = tmp_path / "broken.j2"
+    template.write_text("{{ foo }")
+    data = tmp_path / "data.json"
+    data.write_text("{}")
+
+    monkeypatch.setattr(sys, "argv", ["jinja2", "-v", str(template), str(data)])
+
+    with pytest.raises(SystemExit) as exc_info:
+        cli.main()
+
+    assert exc_info.value.code == 1
+    err = capsys.readouterr().err
+    assert "Traceback (most recent call last)" in err
+    assert "TemplateSyntaxError" in err
+
+
+def test_verbose_renders_template(tmp_path, monkeypatch, capsys):
+    template = tmp_path / "template.j2"
+    template.write_text("{{ name }}")
+    data = tmp_path / "data.json"
+    data.write_text('{"name": "matt"}')
+
+    monkeypatch.setattr(
+        sys, "argv", ["jinja2", "--verbose", str(template), str(data)]
+    )
+
+    with pytest.raises(SystemExit) as exc_info:
+        cli.main()
+
+    assert exc_info.value.code == 0
+    assert capsys.readouterr() == ("matt", "")
+
+
 def test_check_valid_template_without_data(tmp_path, monkeypatch, capsys):
     template = tmp_path / "valid.j2"
     template.write_text("{{ name }}")

@@ -13,6 +13,7 @@ import importlib.util
 import os
 import re
 import sys
+import traceback
 from collections.abc import Iterable, Iterator, Sequence
 from types import ModuleType
 from typing import IO, Any, Callable, Tuple, Type, Union
@@ -826,6 +827,13 @@ def run() -> int:
         action="store_true",
         dest="stream",
     )
+    parser.add_argument(
+        "-v",
+        "--verbose",
+        help="Print a full stack trace on error",
+        action="store_true",
+        dest="verbose",
+    )
     parser.add_argument("template", nargs="?", help=argparse.SUPPRESS)
     parser.add_argument("data", nargs="*", help=argparse.SUPPRESS)
     opts = parser.parse_args()
@@ -833,19 +841,25 @@ def run() -> int:
 
     opts.extensions = set(opts.extensions)
 
-    if not opts.stream:
-        if len(args) == 0:
-            parser.print_help()
-            return 1
+    try:
+        if not opts.stream:
+            if len(args) == 0:
+                parser.print_help()
+                return 1
 
-        # Without the second argv, assume they maybe want to read from stdin
-        if len(args) == 1:
-            args.append("")
+            # Without the second argv, assume they maybe want to read from stdin
+            if len(args) == 1:
+                args.append("")
 
-    if opts.format not in formats and opts.format != "auto":
-        raise InvalidDataFormat(opts.format)
+        if opts.format not in formats and opts.format != "auto":
+            raise InvalidDataFormat(opts.format)
 
-    return cli(opts, args)
+        return cli(opts, args)
+    except KeyboardInterrupt:
+        raise SystemExit(130)
+    except Exception as e:  # noqa: BLE001 - top-level handler renders any error nicely
+        _print_error(e, verbose=opts.verbose)
+        raise SystemExit(1)
 
 
 # borrowed from https://github.com/python/cpython/blob/3.14/Lib/_colorize.py#L274
@@ -904,18 +918,25 @@ def format_exception_message(exc: Exception) -> str:
     return details
 
 
+def _print_error(exc: Exception, *, verbose: bool) -> None:
+    if verbose:
+        traceback.print_exception(type(exc), exc, exc.__traceback__, file=sys.stderr)
+        return
+    file = sys.stderr
+    message = format_exception_message(exc)
+    if can_colorize(file=file):
+        print(f"\x1b[1;35m{type(exc).__name__}\x1b[0m: \x1b[35m{message}\x1b[0m", file=file)
+    else:
+        print(f"{type(exc).__name__}: {message}", file=file)
+
+
 def main() -> None:
     try:
         raise SystemExit(run())
     except KeyboardInterrupt:
         raise SystemExit(130)
     except Exception as e:  # noqa: BLE001 - top-level handler renders any error nicely
-        file = sys.stderr
-        message = format_exception_message(e)
-        if can_colorize(file=file):
-            print(f"\x1b[1;35m{type(e).__name__}\x1b[0m: \x1b[35m{message}\x1b[0m", file=file)
-        else:
-            print(f"{type(e).__name__}: {message}", file=file)
+        _print_error(e, verbose=False)
         raise SystemExit(1)
 
 
