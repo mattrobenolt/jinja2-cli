@@ -167,6 +167,13 @@ project/
 $ jinja2 templates/pages/home.j2 data.json -I templates/
 ```
 
+With `--stream`, Jinja reads the template from stdin and searches only the
+directories passed with `-I`, in the order listed.
+
+```sh
+$ jinja2 --stream -I templates/ data.json < templates/pages/home.j2
+```
+
 ## Stream mode
 Use `-S` to read the template from stdin, useful for one-liners:
 ```
