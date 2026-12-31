@@ -172,6 +172,13 @@ teardown() {
     assert_output "<button>Click me</button>"
 }
 
+@test "stream mode uses include paths for imported macros" {
+    run "$JINJA2" --stream -I "$include_paths_dir" "$include_paths_dir/data.json" <"$include_paths_dir/pages/home.j2"
+
+    assert_success
+    assert_output "<button>Click me</button>"
+}
+
 @test "environ returns None for missing var without --strict" {
     unset JINJA2_CLI_TEST_VAR
     run $JINJA2 "$environ_dir/template.j2" "$environ_dir/empty.json" --format json
