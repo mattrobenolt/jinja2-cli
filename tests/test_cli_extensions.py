@@ -168,3 +168,28 @@ def test_omitted_data_does_not_hang_on_open_stdin_pipe(tmp_path):
 
     assert proc.returncode == 0, stderr
     assert stdout == "rendered"
+
+
+@pytest.mark.parametrize(
+    ("fmt", "content"),
+    [
+        ("json", '{"name": "caf\u00e9"}'),
+        ("env", "name=caf\u00e9"),
+        ("ini", "[name]\nvalue = caf\u00e9"),
+    ],
+)
+def test_data_file_with_byte_order_mark(tmp_path, fmt, content):
+    template = tmp_path / "template.j2"
+    template.write_text("{{ name.value or name }}", encoding="utf8")
+    data = tmp_path / f"data.{fmt}"
+    data.write_bytes(b"\xef\xbb\xbf" + content.encode("utf8"))
+    outfile = tmp_path / "out.txt"
+
+    subprocess.run(
+        [sys.executable, "-m", "jinja2cli", str(template), str(data), "-o", str(outfile)],
+        cwd=tmp_path,
+        env=_pythonpath_env(),
+        check=True,
+    )
+
+    assert outfile.read_text(encoding="utf8") == "caf\u00e9"
